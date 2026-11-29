@@ -44,3 +44,6 @@ Framework/
 
 # Interview/pitch dossier — same reasoning as Framework/ above.
 Documentation/
+
+# Lilac QA output
+.lilac/

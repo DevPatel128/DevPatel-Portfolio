@@ -184,9 +184,14 @@ export async function handleContact(request, env, url) {
         return json(413, { error: 'Message too large' });
     }
 
+    // Content-Length can be absent or wrong, so the real size is checked too.
     let payload;
     try {
-        payload = await request.json();
+        const text = await request.text();
+        if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+            return json(413, { error: 'Message too large' });
+        }
+        payload = JSON.parse(text);
     } catch {
         return json(400, { error: 'Malformed request body' });
     }
@@ -304,7 +309,12 @@ async function isRateLimited(env, clientIp) {
         return true;
     }
 
-    await env.RATE_LIMIT.put(key, String(count + 1), { expirationTtl: RATE_LIMIT_WINDOW_S });
+    try {
+        await env.RATE_LIMIT.put(key, String(count + 1), { expirationTtl: RATE_LIMIT_WINDOW_S });
+    } catch (error) {
+        // KV rejects rapid writes to one key; a lost count must not lose the message.
+        console.error('Rate limit write failed:', error);
+    }
     return false;
 }
 
@@ -517,7 +527,7 @@ function autoResponse(origin) {
     return [
         'Hey — your message just landed in my inbox.',
         '',
-        "I'm Dev Patel — a builder and Cloud & Security engineer shipping fast, secure digital systems. If you've reached out, you're already thinking about building something worth launching. I want to hear all of it.",
+        "I'm Dev Patel, a product engineer studying cloud technology and information security. If you've reached out, you're already thinking about building something worth launching. I want to hear all of it.",
         '',
         "I'll review your message and reply with a clear next step — typically within 24 hours.",
         '',
@@ -526,6 +536,6 @@ function autoResponse(origin) {
         'Stay curious. Stay building.',
         '',
         '— Dev Patel',
-        'Founder & Builder',
+        'Product Engineer',
     ].join('\n');
 }

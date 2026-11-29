@@ -205,6 +205,29 @@ describe('worker', () => {
             assert.equal((await worker.fetch(request, envStub())).status, 400);
         });
 
+        test('rejects an oversized body even without a Content-Length header', async () => {
+            const env = envStub();
+            const request = contactRequest({ ...validPayload, message: 'x'.repeat(20_000) });
+            assert.equal(request.headers.get('content-length'), null);
+
+            assert.equal((await worker.fetch(request, env)).status, 413);
+            assert.equal(outbound.length, 0);
+        });
+
+        test('still accepts a message when the rate-limit write fails', async () => {
+            const env = envStub({
+                RATE_LIMIT: {
+                    async get() {
+                        return null;
+                    },
+                    async put() {
+                        throw new Error('KV 429');
+                    },
+                },
+            });
+            assert.equal((await worker.fetch(contactRequest(validPayload), env)).status, 200);
+        });
+
         test('swallows honeypot hits without storing or contacting anything', async () => {
             const env = envStub();
             const request = contactRequest({ ...validPayload, _honey: 'bot' });

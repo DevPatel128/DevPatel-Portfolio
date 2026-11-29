@@ -82,6 +82,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const target = document.querySelector(anchor.getAttribute('href'));
             if (target) {
                 target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                // preventDefault above also cancels the focus move; restore it (focusable targets only).
+                target.focus({ preventScroll: true });
             }
         });
     });
