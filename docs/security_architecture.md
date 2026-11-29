@@ -18,7 +18,7 @@ sessions, no public database endpoint and no model in the request path.
 ```
 Visitor ──HTTPS──► Cloudflare edge ──► Worker (info)
                                          ├─► ASSETS      (read-only, ./public)
-                                         ├─► RATE_LIMIT  (KV, per-IP counters)
+                                         ├─► CONTACT_LIMITER  (Durable Object, per-IP counters)
                                          ├─► DB          (D1, insert-only in practice)
                                          ├─► Turnstile   (siteverify, outbound)
                                          └─► Resend / FormSubmit (outbound email)
@@ -49,7 +49,7 @@ There is exactly one path that accepts visitor-supplied data — `POST /api/cont
 | 4 | Body cap | `413` above 16 KB | Memory / cost abuse |
 | 5 | JSON parse guard | `400` on malformed input | Parser abuse |
 | 6 | Honeypot | `_honey` filled → `200`, nothing stored or sent | Naive bots, silently |
-| 7 | Per-IP rate limit | KV, 5 per 10 min on `cf-connecting-ip` | Flooding, enumeration |
+| 7 | Per-IP rate limit | Durable Object, 5 per 10 min on `cf-connecting-ip` | Flooding, enumeration |
 | 8 | Turnstile | Server-side `siteverify`, active when the secret is set | Scripted and headless bots |
 | 9 | Field sanitisation | `sanitise()` — trim, per-field length cap, unknown keys dropped | Oversized and unexpected input |
 | 10 | Format validation | Required-field check + email regex | Junk submissions |
@@ -148,8 +148,8 @@ binding. This deletes a credential and an internet-facing surface outright.
 `contact_messages` holds visitor-submitted PII: name, email, message body, plus
 `source_ip_country` (ISO-2 country, not an IP address) and `user_agent`.
 
-- **Raw IP addresses are never stored.** `cf-connecting-ip` is used for the KV
-  rate-limit key and discarded; only the country code is persisted.
+- **Raw IP addresses are never stored.** `cf-connecting-ip` names the rate-limit
+  object, whose counter is deleted after 10 minutes; only the country code is persisted.
 - **Metadata never leaves the database.** Email notifications receive
   `fields` only — `user_agent` and `source_ip_country` are excluded. A test
   enforces this.

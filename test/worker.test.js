@@ -1,23 +1,42 @@
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-import worker, { sanitise, handleHealth, handleConfig } from '../worker/index.js';
+import worker, { sanitise, handleHealth, handleConfig, ContactLimiter } from '../worker/index.js';
 
-/** In-memory stand-in for the RATE_LIMIT KV namespace. */
-function kvStub() {
-    /** @type {Map<string, string>} */
-    const store = new Map();
+/** CONTACT_LIMITER stand-in running the real ContactLimiter over in-memory storage. */
+function limiterStub() {
+    /** @type {Map<string, ContactLimiter>} */
+    const objects = new Map();
     return {
-        /** @param {string} key */
-        async get(key) {
-            return store.get(key) ?? null;
-        },
-        /**
-         * @param {string} key
-         * @param {string} value
-         */
-        async put(key, value) {
-            store.set(key, value);
+        /** @param {string} name */
+        idFromName: (name) => name,
+        /** @param {string} id */
+        get(id) {
+            let object = objects.get(id);
+            if (!object) {
+                const data = new Map();
+                // one request at a time, as the Durable Object input gate guarantees
+                let queue = Promise.resolve();
+                const real = new ContactLimiter(
+                    /** @type {any} */ ({
+                        storage: {
+                            get: async (/** @type {string} */ k) => data.get(k),
+                            put: async (/** @type {string} */ k, /** @type {unknown} */ v) => data.set(k, v),
+                            setAlarm: async () => {},
+                            deleteAll: async () => data.clear(),
+                        },
+                    }),
+                );
+                object = /** @type {any} */ ({
+                    fetch: () => {
+                        const next = queue.then(() => real.fetch());
+                        queue = next.then(() => {});
+                        return next;
+                    },
+                });
+                objects.set(id, /** @type {ContactLimiter} */ (object));
+            }
+            return object;
         },
     };
 }
@@ -64,7 +83,7 @@ function d1Stub({ fail = false } = {}) {
 function envStub(overrides = {}) {
     return {
         ASSETS: { fetch: async () => new Response('asset', { status: 200 }) },
-        RATE_LIMIT: kvStub(),
+        CONTACT_LIMITER: limiterStub(),
         DB: d1Stub(),
         FORMSUBMIT_TOKEN: 'test-token',
         ...overrides,
@@ -214,18 +233,27 @@ describe('worker', () => {
             assert.equal(outbound.length, 0);
         });
 
-        test('still accepts a message when the rate-limit write fails', async () => {
+        test('still accepts a message when the rate limiter is unavailable', async () => {
             const env = envStub({
-                RATE_LIMIT: {
-                    async get() {
-                        return null;
-                    },
-                    async put() {
-                        throw new Error('KV 429');
+                CONTACT_LIMITER: {
+                    idFromName: () => {
+                        throw new Error('limiter down');
                     },
                 },
             });
             assert.equal((await worker.fetch(contactRequest(validPayload), env)).status, 200);
+        });
+
+        test('holds the limit when submissions arrive together', async () => {
+            const env = envStub();
+            const headers = { 'CF-Connecting-IP': '203.0.113.9' };
+
+            const results = await Promise.all(
+                Array.from({ length: 12 }, () => worker.fetch(contactRequest(validPayload, headers), env)),
+            );
+
+            assert.equal(results.filter((r) => r.status === 200).length, 5);
+            assert.equal(results.filter((r) => r.status === 429).length, 7);
         });
 
         test('swallows honeypot hits without storing or contacting anything', async () => {
@@ -298,11 +326,18 @@ describe('worker', () => {
 
             assert.equal(response.status, 200);
             const resendCalls = outbound.filter((call) => call.url === 'https://api.resend.com/emails');
-            assert.equal(resendCalls.length, 2, 'owner notification + visitor auto-reply');
+            assert.equal(resendCalls.length, 1, 'owner notification only');
+            assert.deepEqual(JSON.parse(String(resendCalls[0].init?.body)).to, ['inbox@example.com']);
             assert.ok(!outbound.some((call) => call.url.includes('formsubmit.co')));
 
             const notification = JSON.parse(String(resendCalls[0].init?.body));
             assert.equal(notification.reply_to, validPayload.email);
+        });
+
+        test('never asks FormSubmit to auto-reply to the visitor', async () => {
+            await worker.fetch(contactRequest(validPayload), envStub());
+            const call = outbound.find((c) => c.url.includes('formsubmit.co'));
+            assert.ok(!String(call?.init?.body).includes('_autoresponse'));
         });
 
         test('never sends request metadata to the email provider', async () => {

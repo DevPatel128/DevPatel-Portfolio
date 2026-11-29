@@ -168,6 +168,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // ── PAUSE MOTION ──
+    const motionToggle = document.getElementById('motionToggle');
+    motionToggle?.addEventListener('click', () => {
+        const off = document.documentElement.classList.toggle('motion-off');
+        motionToggle.setAttribute('aria-pressed', String(off));
+        motionToggle.textContent = off ? 'PLAY MOTION' : 'PAUSE MOTION';
+    });
+
     // ── HERO ROTATING TEXT (typewriter style) ──
     const heroTwEl = document.getElementById('heroRotatingTextContent');
     const heroTwPhrases = [
@@ -192,6 +200,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function tickHeroTw() {
+        if (document.documentElement.classList.contains('motion-off')) {
+            setTimeout(tickHeroTw, 500);
+            return;
+        }
         const phrase = heroTwPhrases[hIdx];
         if (hDeleting) {
             hChar--;
