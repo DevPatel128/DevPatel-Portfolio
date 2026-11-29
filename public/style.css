@@ -10,12 +10,12 @@
   --bg-card: #ddd5c5;
   --bg-card-hover: #d5ccbb;
   --text-primary: #2c2418;
-  --text-secondary: #6b5d4d;
+  --text-secondary: #5c4f40;
   --text-muted: #a89a86;
   --text-on-media: #f5f0e8;
-  --accent: #c4572a;
-  --accent-glow: rgba(196, 87, 42, 0.15);
-  --accent-hover: #d96a3e;
+  --accent: #93401f;
+  --accent-glow: rgba(147, 64, 31, 0.15);
+  --accent-hover: #7f361a;
   --accent-soft: #d4956a;
   --success: #237a4f;
   --danger: #a83232;
@@ -345,11 +345,13 @@ nav.scrolled {
 }
 
 /* ── REVEAL ANIMATIONS ── */
+@media (scripting: enabled) {
 .reveal-up {
   opacity: 0;
   transform: translateY(60px);
   transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
   transition-delay: var(--delay, 0s);
+}
 }
 
 .reveal-up.visible {
@@ -904,7 +906,7 @@ section {
   flex-shrink: 0;
 }
 
-.trait h4 {
+.trait h3 {
   font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 700;
@@ -1624,21 +1626,22 @@ section {
 
 .carousel-dot {
   width: 32px;
-  height: 3px;
+  height: 24px;
   border: none;
   background: var(--border);
   cursor: none;
   transition: all 0.4s var(--ease-out);
-  padding: 0;
+  padding: 10.5px 0;
+  background-clip: content-box;
 }
 
 .carousel-dot.active {
-  background: var(--accent);
+  background-color: var(--accent);
   width: 48px;
 }
 
 .carousel-dot:hover {
-  background: var(--text-secondary);
+  background-color: var(--text-secondary);
 }
 
 /* Footer */
@@ -2503,3 +2506,16 @@ footer {
 .work-page article h2 { font-family: var(--font-display); font-size: 1.75rem; margin-bottom: 0.25rem; }
 .work-page dt { font-weight: 700; margin-top: 1.25rem; }
 .work-page article a { text-decoration: underline; color: var(--text-primary); }
+
+/* 24px minimum tap targets (WCAG 2.5.8) */
+.nav-link, .deep-grid a, .work-page article dd a { display: inline-block; min-height: 24px; line-height: 24px; }
+
+/* Without JavaScript: no loader or dead menu button, and the menu links stay reachable */
+@media (scripting: none) {
+  #loader, #hamburger { display: none; }
+  .mobile-menu { position: static; opacity: 1; visibility: visible; transform: none; pointer-events: auto; height: auto; }
+  body { cursor: auto; }
+}
+
+.footer-right a { display: inline-block; min-width: 24px; min-height: 24px; line-height: 24px; text-align: center; }
+.footer-right { flex-wrap: wrap; justify-content: center; }
