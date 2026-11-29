@@ -8,7 +8,7 @@
  *
  * Contact pipeline:
  *   1. Same-origin check + honeypot reject bots cheaply
- *   2. Per-IP rate limit via Workers KV
+ *   2. Per-IP rate limit via a Durable Object (counts concurrent requests correctly)
  *   3. Cloudflare Turnstile verification (only when TURNSTILE_SECRET_KEY is set)
  *   4. Store the message in Cloudflare D1 (permanent record)
  *   5. Send the email notification via Resend, falling back to FormSubmit
@@ -21,7 +21,7 @@
 /**
  * @typedef {object} Env
  * @property {Fetcher} ASSETS Static assets from ./public
- * @property {KVNamespace} RATE_LIMIT Per-IP contact throttle
+ * @property {DurableObjectNamespace} CONTACT_LIMITER Per-IP contact throttle
  * @property {D1Database} DB Contact submissions — reachable only through this binding
  * @property {string} [RESEND_API_KEY] Preferred transactional email provider
  * @property {string} [CONTACT_TO_EMAIL] Inbox that receives inquiries
@@ -129,7 +129,7 @@ function json(status, body, extraHeaders) {
 export function handleHealth(env) {
     const configured = {
         assets: typeof env.ASSETS?.fetch === 'function',
-        rate_limit_kv: typeof env.RATE_LIMIT?.get === 'function',
+        rate_limit: typeof env.CONTACT_LIMITER?.idFromName === 'function',
         database: typeof env.DB?.prepare === 'function',
         email: hasResend(env) || Boolean(env.FORMSUBMIT_TOKEN),
         turnstile: Boolean(env.TURNSTILE_SECRET_KEY) && Boolean(env.TURNSTILE_SITE_KEY),
@@ -137,7 +137,7 @@ export function handleHealth(env) {
 
     // Turnstile is hardening, not a dependency — the form works without it.
     const ready =
-        configured.assets && configured.rate_limit_kv && configured.database && configured.email;
+        configured.assets && configured.rate_limit && configured.database && configured.email;
 
     return json(ready ? 200 : 503, { ready, configured });
 }
@@ -295,27 +295,52 @@ export function sanitise(payload) {
 }
 
 /**
+ * One object per IP. Durable Object storage holds other requests back while a
+ * read-then-write is in flight, so simultaneous submissions cannot share a count.
+ */
+export class ContactLimiter {
+    /** @param {DurableObjectState} ctx */
+    constructor(ctx) {
+        this.ctx = ctx;
+    }
+
+    /** @returns {Promise<Response>} 429 once the window is full, otherwise 204 */
+    async fetch() {
+        const now = Date.now();
+        /** @type {{ count: number, until: number } | undefined} */
+        let slot = await this.ctx.storage.get('slot');
+        if (!slot || now >= slot.until) {
+            slot = { count: 0, until: now + RATE_LIMIT_WINDOW_S * 1000 };
+        }
+        if (slot.count >= RATE_LIMIT_MAX) {
+            return new Response(null, { status: 429 });
+        }
+        await this.ctx.storage.put('slot', { count: slot.count + 1, until: slot.until });
+        await this.ctx.storage.setAlarm(slot.until);
+        return new Response(null, { status: 204 });
+    }
+
+    /** Forget the IP-keyed counter once its window has passed. */
+    async alarm() {
+        await this.ctx.storage.deleteAll();
+    }
+}
+
+/**
  * @param {Env} env
  * @param {string} clientIp
  * @returns {Promise<boolean>}
  */
 async function isRateLimited(env, clientIp) {
-    const key = `contact:${clientIp}`;
-    const raw = await env.RATE_LIMIT.get(key);
-    const used = Number.parseInt(raw ?? '0', 10);
-    const count = Number.isFinite(used) ? used : 0;
-
-    if (count >= RATE_LIMIT_MAX) {
-        return true;
-    }
-
     try {
-        await env.RATE_LIMIT.put(key, String(count + 1), { expirationTtl: RATE_LIMIT_WINDOW_S });
+        const stub = env.CONTACT_LIMITER.get(env.CONTACT_LIMITER.idFromName(clientIp));
+        const response = await stub.fetch('https://limiter/hit');
+        return response.status === 429;
     } catch (error) {
-        // KV rejects rapid writes to one key; a lost count must not lose the message.
-        console.error('Rate limit write failed:', error);
+        // A limiter outage must not lose a real message; Turnstile still applies.
+        console.error('Rate limiter unavailable:', error);
+        return false;
     }
-    return false;
 }
 
 /**
@@ -429,26 +454,15 @@ async function sendNotification(env, fields, origin) {
 async function sendViaResend(env, fields, origin) {
     const from = /** @type {string} */ (env.CONTACT_FROM_EMAIL);
 
-    const notify = resendSend(env, {
+    // Mail goes to the owner only. Never send to the address a visitor typed:
+    // that would let anyone use this form to email a stranger.
+    await resendSend(env, {
         from,
         to: [/** @type {string} */ (env.CONTACT_TO_EMAIL)],
         reply_to: fields.email,
         subject: `New portfolio inquiry — ${fields.project_type}`,
         text: inquiryBody(fields, origin),
     });
-
-    // The visitor auto-reply is a courtesy: never fail the submission over it.
-    const autoReply = resendSend(env, {
-        from,
-        to: [fields.email],
-        subject: 'Thanks for reaching out — Dev Patel',
-        text: autoResponse(origin),
-    }).catch((error) => {
-        console.error('Resend auto-reply failed:', error);
-    });
-
-    await notify;
-    await autoReply;
 }
 
 /**
@@ -490,7 +504,6 @@ async function sendViaFormSubmit(token, fields, origin) {
             _captcha: false,
             _template: 'table',
             _subject: `New portfolio inquiry — ${fields.project_type}`,
-            _autoresponse: autoResponse(origin),
         }),
     });
 
@@ -516,26 +529,5 @@ function inquiryBody(fields, origin) {
         fields.message,
         '',
         `Source: ${origin}`,
-    ].join('\n');
-}
-
-/**
- * @param {string} origin
- * @returns {string}
- */
-function autoResponse(origin) {
-    return [
-        'Hey — your message just landed in my inbox.',
-        '',
-        "I'm Dev Patel, a product engineer studying cloud technology and information security. If you've reached out, you're already thinking about building something worth launching. I want to hear all of it.",
-        '',
-        "I'll review your message and reply with a clear next step — typically within 24 hours.",
-        '',
-        `Portfolio: ${origin}`,
-        '',
-        'Stay curious. Stay building.',
-        '',
-        '— Dev Patel',
-        'Product Engineer',
     ].join('\n');
 }

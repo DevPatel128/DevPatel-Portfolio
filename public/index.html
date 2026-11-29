@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Mirrors public/_headers. frame-ancestors is deliberately absent: the spec
          ignores it in a meta tag, and _headers already sends frame-ancestors 'none'. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src https://challenges.cloudflare.com; form-action 'self'; base-uri 'self'; object-src 'none';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://challenges.cloudflare.com; form-action 'self'; base-uri 'self'; object-src 'none';" />
     <title>Dev Patel — Product Engineer</title>
     <meta name="description"
         content="I'm Dev Patel, a product engineer in Bengaluru studying cloud technology and information security. I notice things, then show what they become." />
@@ -53,7 +53,7 @@
       "url": "https://info.dvpatel.workers.dev",
       "jobTitle": "Product Engineer",
       "description": "Product engineer in Bengaluru, studying cloud technology and information security.",
-      "image": "https://info.dvpatel.workers.dev/hero.jpg",
+      "image": "https://info.dvpatel.workers.dev/hero.webp",
       "alumniOf": {
         "@type": "EducationalOrganization",
         "name": "Jain University"
@@ -118,12 +118,7 @@
     }
     </script>
 
-    <link rel="preload" as="image" href="hero.jpg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet" />
+    <link rel="preload" as="image" href="hero.webp" />
     <link rel="stylesheet" href="style.css" />
 </head>
 
@@ -204,7 +199,7 @@
         <div class="hero-right">
             <div class="hero-image reveal-up" style="--delay: 0.3s">
                 <div class="hero-image-glow" aria-hidden="true"></div>
-                <img src="hero.jpg" alt="Dev Patel, product engineer based in Bengaluru" loading="eager" />
+                <img decoding="async" src="hero.webp" width="640" height="1139" alt="Dev Patel, product engineer based in Bengaluru" loading="eager" />
             </div>
             <div class="hero-stats">
                 <div class="stat reveal-up" style="--delay: 0.6s">
@@ -236,7 +231,7 @@
             </h2>
             <div class="projects-grid">
                 <article class="project-card reveal-up" style="--delay: 0.05s">
-                    <img src="stronghold.jpg" alt="Stronghold Windows website preview" loading="lazy" />
+                    <img decoding="async" src="stronghold.webp" width="640" height="640" alt="Stronghold Windows website preview" loading="lazy" />
                     <div class="project-body">
                         <span class="project-kicker">CLIENT WEBSITE</span>
                         <h3>Stronghold Windows</h3>
@@ -249,7 +244,7 @@
                     </div>
                 </article>
                 <article class="project-card reveal-up" style="--delay: 0.1s">
-                    <img src="janki-hero.jpg" alt="Janki Papad digital commerce preview" loading="lazy" />
+                    <img decoding="async" src="janki-hero.webp" width="720" height="720" alt="Janki Papad digital commerce preview" loading="lazy" />
                     <div class="project-body">
                         <span class="project-kicker">DIGITAL CHANNEL</span>
                         <h3>Janki Papad</h3>
@@ -263,7 +258,7 @@
                     </div>
                 </article>
                 <article class="project-card reveal-up" style="--delay: 0.15s">
-                    <img src="moments.jpg" alt="The Moments Club photography preview" loading="lazy" />
+                    <img decoding="async" src="moments.webp" width="640" height="640" alt="The Moments Club photography preview" loading="lazy" />
                     <div class="project-body">
                         <span class="project-kicker">CREATIVE SYSTEM</span>
                         <h3>The Moments Club</h3>
@@ -379,7 +374,7 @@
                         day, in the trenches, building things that matter.
                     </p>
                     <div class="about-workspace-img reveal-up" style="--delay: 0.4s">
-                        <img src="about-workspace.jpg" alt="Dev Patel's workspace — where ideas become products" loading="lazy" />
+                        <img decoding="async" src="about-workspace.webp" width="720" height="720" alt="Dev Patel's workspace — where ideas become products" loading="lazy" />
                         <span class="workspace-caption">WHERE IDEAS BECOME PRODUCTS</span>
                     </div>
                 </div>
@@ -590,7 +585,7 @@
 
             <!-- JANKI FEATURE IMAGE -->
             <div class="janki-feature-img reveal-up" style="--delay: 0.15s">
-                <img src="janki-hero.jpg" alt="Janki Papad — Handcrafted Indian papad and spices" loading="lazy" />
+                <img decoding="async" src="janki-hero.webp" width="720" height="720" alt="Janki Papad — Handcrafted Indian papad and spices" loading="lazy" />
                 <div class="janki-img-overlay">
                     <span class="janki-img-tag">HANDCRAFTED SINCE GENERATIONS</span>
                 </div>
@@ -628,37 +623,37 @@
                 <div class="carousel-viewport">
                     <div class="carousel-track" id="carouselTrack">
                         <div class="carousel-slide active" data-index="0">
-                            <img src="moments/moment-1.jpg" alt="Architecture, Clock Tower" loading="lazy" />
+                            <img decoding="async" src="moments/moment-1.webp" width="960" height="960" alt="Architecture, Clock Tower" loading="lazy" />
                             <div class="slide-overlay">
                                 <span class="slide-category">ARCHITECTURE</span>
                             </div>
                         </div>
                         <div class="carousel-slide" data-index="1">
-                            <img src="moments/moment-2.jpg" alt="Architecture, Angel Statues" loading="lazy" />
+                            <img decoding="async" src="moments/moment-2.webp" width="960" height="540" alt="Architecture, Angel Statues" loading="lazy" />
                             <div class="slide-overlay">
                                 <span class="slide-category">SCULPTURE</span>
                             </div>
                         </div>
                         <div class="carousel-slide" data-index="2">
-                            <img src="moments/moment-3.jpg" alt="Giant Statue" loading="lazy" />
+                            <img decoding="async" src="moments/moment-3.webp" width="960" height="540" alt="Giant Statue" loading="lazy" />
                             <div class="slide-overlay">
                                 <span class="slide-category">HERITAGE</span>
                             </div>
                         </div>
                         <div class="carousel-slide" data-index="3">
-                            <img src="moments/moment-4.jpg" alt="Vivid Memory" loading="lazy" />
+                            <img decoding="async" src="moments/moment-4.webp" width="960" height="540" alt="Vivid Memory" loading="lazy" />
                             <div class="slide-overlay">
                                 <span class="slide-category">TRAVEL</span>
                             </div>
                         </div>
                         <div class="carousel-slide" data-index="4">
-                            <img src="moments/moment-5.jpg" alt="The Airport" loading="lazy" />
+                            <img decoding="async" src="moments/moment-5.webp" width="960" height="540" alt="The Airport" loading="lazy" />
                             <div class="slide-overlay">
                                 <span class="slide-category">MOMENTS</span>
                             </div>
                         </div>
                         <div class="carousel-slide" data-index="5">
-                            <img src="moments/moment-6.jpg" alt="The Last Boat" loading="lazy" />
+                            <img decoding="async" src="moments/moment-6.webp" width="960" height="540" alt="The Last Boat" loading="lazy" />
                             <div class="slide-overlay">
                                 <span class="slide-category">LANDSCAPE</span>
                             </div>
@@ -1067,6 +1062,7 @@
                 <span class="footer-copy">© 2026 · Built with obsession.</span>
             </div>
             <div class="footer-right">
+                <button type="button" class="motion-toggle" id="motionToggle" aria-pressed="false">PAUSE MOTION</button>
                 <a href="https://www.linkedin.com/in/dev-patel-128-/" target="_blank" rel="noopener noreferrer">LINKEDIN</a>
                 <a href="https://github.com/DevPatel128" target="_blank" rel="noopener noreferrer">GITHUB</a>
                 <a href="https://www.instagram.com/experiencebydev/" target="_blank" rel="noopener noreferrer">INSTAGRAM</a>

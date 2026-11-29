@@ -63,7 +63,7 @@ npx wrangler secret put TURNSTILE_SITE_KEY
 | Binding | Resource | ID |
 |---|---|---|
 | `ASSETS` | Static assets | `./public` |
-| `RATE_LIMIT` | KV namespace `portfolio-contact-ratelimit` | `02434550c7fc4dea95584e0c0a0e8076` |
+| `CONTACT_LIMITER` | Durable Object `ContactLimiter` | created by the `wrangler.jsonc` migration |
 | `DB` | D1 database `portfolio-contact` (APAC) | `f969cf74-2654-4524-ac86-b95f4cc67fb4` |
 
 ---
@@ -148,7 +148,7 @@ CI keeps running on `main`, so the code stays continuously verified while unhost
 | Worker config | `wrangler.jsonc`, in git. |
 | Worker secrets | **Not recoverable from anywhere.** Keep them in a password manager — losing them means re-issuing from each provider. |
 | D1 data | Export below. Cloudflare also keeps point-in-time restore for D1. |
-| KV rate-limit counters | Disposable — 10-minute TTL, regenerates itself. |
+| Rate-limit counters | Disposable — deleted after 10 minutes. |
 
 Manual D1 export:
 

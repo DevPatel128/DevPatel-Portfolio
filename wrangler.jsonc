@@ -36,10 +36,8 @@
   ],
 
   // Per-IP rate limiting for the contact endpoint
-  "kv_namespaces": [
-    {
-      "binding": "RATE_LIMIT",
-      "id": "02434550c7fc4dea95584e0c0a0e8076"
-    }
-  ]
+  "durable_objects": {
+    "bindings": [{ "name": "CONTACT_LIMITER", "class_name": "ContactLimiter" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ContactLimiter"] }]
 }

@@ -20,7 +20,7 @@ GitHub (source of truth)
                                                               │
                                                               ▼
                                     Cloudflare Workers ── Static Assets (./public)
-                                              │      └───── Workers KV (rate limit)
+                                              │      └───── Durable Object (rate limit)
                                               │      └───── Turnstile (bot check)
                                               ▼
                                     Cloudflare D1 (contact_messages)
@@ -33,10 +33,10 @@ GitHub (source of truth)
 | Source + CI/CD | GitHub Actions | Single pipeline, no vendor deploy hooks |
 | Static hosting | Cloudflare Workers Static Assets | Same origin as the API — no CORS, one deploy |
 | API | Cloudflare Workers | `POST /api/contact`, `GET /api/health`, `GET /api/config` |
-| Rate limiting | Cloudflare Workers KV | 5 submissions per IP per 10 minutes |
+| Rate limiting | Cloudflare Durable Object | 5 submissions per IP per 10 minutes |
 | Bot protection | Cloudflare Turnstile | Contact form; honeypot as the always-on baseline |
 | Database | Cloudflare D1 | Permanent record of every inquiry; no public endpoint, no client key |
-| Email | Resend | Owner notification + visitor auto-reply |
+| Email | Resend | Owner notification only |
 
 Deliberately **not** used, because nothing in the project needs them: R2 (no user
 uploads — site images are static assets), Queues (no async work), Durable Objects
@@ -129,12 +129,12 @@ failed, until you opt in.
 Everything below is dashboard work; the repository is already complete.
 
 1. **Cloudflare credentials** → GitHub → Settings → Secrets and variables → Actions → *Secrets*
-   - `CLOUDFLARE_API_TOKEN` — permissions: Workers Scripts:Edit, Workers KV Storage:Edit, D1:Edit
+   - `CLOUDFLARE_API_TOKEN` — permissions: Workers Scripts:Edit, D1:Edit
    - `CLOUDFLARE_ACCOUNT_ID` — Cloudflare dashboard → Workers & Pages
-2. **Bindings** — [wrangler.jsonc](wrangler.jsonc) points at an existing KV namespace
-   and D1 database. Deploying under a different Cloudflare account needs new ones:
-   `npx wrangler kv namespace create RATE_LIMIT` and
-   `npx wrangler d1 create portfolio-contact`, then update the `id` values.
+2. **Bindings** — [wrangler.jsonc](wrangler.jsonc) points at an existing D1
+   database. Under a different Cloudflare account, run
+   `npx wrangler d1 create portfolio-contact` and update the `id`. The rate-limit
+   Durable Object is created by the migration in that file.
 3. **Worker secrets** — set what you need (all optional; see [.env.example](.env.example)):
    ```bash
    npx wrangler secret put FORMSUBMIT_TOKEN
